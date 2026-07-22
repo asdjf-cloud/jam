@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instructor Management | BHF Certification Academy</title>
+    <meta name="description" content="Manage and monitor all instructors on the BHF Certification Academy platform." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+    <style>
+      /* =========================================================
+         Admin Dashboard v2 — sidebar layout (shared with admin.html / manage-users.html)
+         Scoped with the "adx-" prefix so nothing here collides with
+         the shared design system in style.css. Colors reuse the
+         existing CSS variables (--accent-dark, --accent, --cert-accent, etc).
+      ========================================================= */
+      * { box-sizing: border-box; }
+      body { background: var(--bg); font-family: 'Inter', sans-serif; }
+
+      .adx-shell { display: flex; min-height: 100vh; }
+
+      /* ---------- Sidebar ---------- */
+      .adx-sidebar {
+        width: 264px;
+        flex-shrink: 0;
+        background: var(--accent-dark);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 40;
+        transition: transform 0.25s ease;
+      }
+      .adx-brand { display: flex; align-items: center; gap: 0.65rem; padding: 1.4rem 1.3rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      .adx-brand img { width: 36px; height: 36px; border-radius: 10px; object-fit: cover; }
+      .adx-brand-text strong { display: block; font-size: 0.95rem; line-height: 1.2; }
+      .adx-brand-text span { font-size: 0.68rem; color: rgba(255,255,255,0.6); letter-spacing: 0.04em; }
+      .adx-nav { flex: 1; overflow-y: auto; padding: 0.85rem 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+      .adx-nav a {
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.65rem 0.85rem; border-radius: 12px;
+        color: rgba(255,255,255,0.78); text-decoration: none;
+        font-size: 0.88rem; font-weight: 600;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .adx-nav a .adx-nav-icon { font-size: 1.05rem; width: 22px; text-align: center; }
+      .adx-nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+      .adx-nav a.is-active { background: var(--accent); color: var(--accent-dark); }
+      .adx-sidebar-footer { padding: 0.85rem 1.3rem 1.3rem; border-top: 1px solid rgba(255,255,255,0.08); }
+      .adx-sidebar-footer a {
+        display: flex; align-items: center; gap: 0.6rem;
+        color: rgba(255,255,255,0.75); text-decoration: none;
+        font-weight: 600; font-size: 0.88rem; padding: 0.5rem 0;
+      }
+      .adx-sidebar-footer a:hover { color: #fff; }
+
+      /* ---------- Main column ---------- */
+      .adx-main { margin-left: 264px; flex: 1; min-width: 0; }
+      .adx-topbar {
+        position: sticky; top: 0; z-index: 30;
+        background: #fff; border-bottom: 1px solid rgba(15,34,72,0.08);
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 1rem 1.75rem;
+      }
+      .adx-topbar-left { display: flex; align-items: center; gap: 0.85rem; }
+      .adx-hamburger { display: none; background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--accent-dark); }
+      .adx-topbar h1 { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--accent-dark); margin: 0; }
+      .adx-topbar-right { display: flex; align-items: center; gap: 1.1rem; }
+      .adx-topbar-right .theme-toggle {
+        display: inline-block !important;
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
+        z-index: auto !important;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+        border: 1px solid rgba(15,34,72,0.12);
+        background: var(--surface-3);
+        color: var(--accent-dark);
+        border-radius: 999px;
+        margin: 0;
+        white-space: nowrap;
+      }
+      .adx-topbar-right .theme-toggle:hover {
+        background: var(--surface-2);
+        border-color: rgba(15,34,72,0.2);
+      }
+      .adx-bell {
+        position: relative; width: 40px; height: 40px; border-radius: 12px;
+        background: var(--surface-3); border: 1px solid rgba(15,34,72,0.08);
+        display: grid; place-items: center; font-size: 1.1rem; cursor: pointer;
+        text-decoration: none; color: var(--accent-dark);
+      }
+      .adx-bell-count {
+        position: absolute; top: -4px; right: -4px; background: #E4483F; color: #fff;
+        font-size: 0.62rem; font-weight: 700; min-width: 17px; height: 17px;
+        border-radius: 999px; display: grid; place-items: center; padding: 0 3px;
+      }
+      .adx-profile { display: flex; align-items: center; gap: 0.65rem; }
+      .adx-profile-avatar {
+        width: 38px; height: 38px; border-radius: 50%; background: var(--accent-dark);
+        color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem;
+      }
+      .adx-profile-name { font-weight: 700; font-size: 0.88rem; color: var(--text); line-height: 1.1; }
+      .adx-profile-role { font-size: 0.72rem; color: var(--muted); }
+
+      .adx-content { padding: 1.5rem 1.75rem 4rem; max-width: 1500px; }
+
+      .adx-breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.6rem; font-weight: 600; }
+      .adx-breadcrumb a { color: var(--cert-accent-dark); text-decoration: none; }
+      .adx-breadcrumb a:hover { text-decoration: underline; }
+
+      .adx-page-head {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem;
+      }
+      .adx-page-head h2 { font-family: 'Playfair Display', serif; color: var(--accent-dark); margin: 0 0 0.3rem; font-size: 1.7rem; }
+      .adx-page-head p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+      /* ---------- Stat cards ---------- */
+      .adx-stats-grid {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem;
+      }
+      @media (max-width: 1250px) { .adx-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (max-width: 700px) { .adx-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 460px) { .adx-stats-grid { grid-template-columns: 1fr; } }
+      .adx-stat-card {
+        background: #fff; border-radius: 20px; border: 1px solid rgba(15,34,72,0.07);
+        box-shadow: 0 10px 26px rgba(15,34,72,0.06); padding: 1.15rem 1.2rem;
+        display: flex; flex-direction: column; gap: 0.45rem;
+      }
+      .adx-stat-top { display: flex; align-items: center; justify-content: space-between; }
+      .adx-stat-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; }
+      .adx-stat-value { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: var(--accent-dark); line-height: 1; }
+      .adx-stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+      /* ---------- Generic cards / grids ---------- */
+      .adx-grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+      @media (max-width: 1100px) { .adx-grid-3 { grid-template-columns: 1fr; } }
+      .adx-card {
+        background: #fff; border-radius: 22px; border: 1px solid rgba(15,34,72,0.07);
+        box-shadow: 0 10px 26px rgba(15,34,72,0.05); padding: 1.4rem 1.4rem 1.5rem;
+      }
+      .adx-card h3 { font-family: 'Playfair Display', serif; color: var(--accent-dark); margin: 0 0 0.2rem; font-size: 1.1rem; }
+      .adx-card-sub { color: var(--muted); font-size: 0.82rem; margin: 0 0 1rem; }
+      .adx-card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; }
+      .adx-card-head a { font-size: 0.8rem; font-weight: 700; color: var(--cert-accent-dark); text-decoration: none; }
+      .adx-card-head a:hover { text-decoration: underline; }
+      .adx-empty { color: var(--muted); font-size: 0.88rem; padding: 0.6rem 0; }
+
+      .adx-list { display: flex; flex-direction: column; gap: 0.55rem; }
+      .adx-list-item {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
+        padding: 0.7rem 0.85rem; border-radius: 14px; background: var(--surface-3);
+        border: 1px solid rgba(15,34,72,0.05);
+      }
+      .adx-list-item-title { font-weight: 700; color: var(--text); margin: 0 0 0.1rem; font-size: 0.86rem; }
+      .adx-list-item-meta { font-size: 0.75rem; color: var(--muted); margin: 0; }
+
+      /* ---------- Top instructors by enrollment ---------- */
+      .im-instructor-row { margin-bottom: 0.95rem; }
+      .im-instructor-row:last-child { margin-bottom: 0; }
+      .im-instructor-row-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+      .im-instructor-avatar {
+        width: 30px; height: 30px; border-radius: 50%; background: rgba(43,108,176,0.14);
+        color: var(--cert-accent-dark); display: grid; place-items: center; font-weight: 700;
+        flex-shrink: 0; font-size: 0.7rem;
+      }
+      .im-instructor-row-head .im-name { font-weight: 700; color: var(--text); font-size: 0.85rem; flex: 1; }
+      .im-instructor-row-head .im-count { color: var(--muted); font-size: 0.76rem; font-weight: 600; }
+      .im-progress-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-left: 38px; }
+      .im-progress-fill { height: 100%; background: var(--cert-accent); border-radius: 999px; }
+      .im-pct { margin-left: 38px; font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; }
+
+      /* ---------- Department distribution legend ---------- */
+      .im-legend { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.9rem; }
+      .im-legend-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
+      .im-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+      .im-legend-label { flex: 1; color: var(--text); font-weight: 600; }
+      .im-legend-value { color: var(--muted); font-weight: 700; }
+      .adx-chart-wrap { position: relative; height: 170px; }
+
+      /* ---------- Tables ---------- */
+      .adx-table-wrap { overflow-x: auto; }
+      .adx-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+      .adx-table th {
+        text-align: left; color: var(--muted); font-weight: 700; font-size: 0.7rem;
+        text-transform: uppercase; letter-spacing: 0.04em; padding: 0.5rem 0.6rem;
+        border-bottom: 2px solid rgba(15,34,72,0.08); white-space: nowrap;
+      }
+      .adx-table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid rgba(15,34,72,0.06); color: var(--text); vertical-align: middle; }
+      .adx-table tr:last-child td { border-bottom: none; }
+      .adx-status-pill {
+        display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+        background: rgba(43,108,176,0.1); color: var(--cert-accent-dark);
+        font-size: 0.72rem; font-weight: 700; text-transform: capitalize;
+      }
+      .adx-status-pill.is-ok { background: rgba(43,168,74,0.14); color: #2BA84A; }
+      .adx-status-pill.is-bad { background: rgba(228,72,63,0.12); color: #b33a3a; }
+      .adx-status-pill.is-muted { background: rgba(15,34,72,0.08); color: var(--muted); }
+
+      /* ---------- Mobile sidebar toggle ---------- */
+      .adx-backdrop { display: none; position: fixed; inset: 0; background: rgba(6,14,32,0.45); z-index: 35; }
+      @media (max-width: 900px) {
+        .adx-hamburger { display: inline-flex; }
+        .adx-sidebar { transform: translateX(-100%); }
+        .adx-main { margin-left: 0; }
+        .adx-shell.adx-sidebar-open .adx-sidebar { transform: translateX(0); }
+        .adx-shell.adx-sidebar-open .adx-backdrop { display: block; }
+      }
+
+      /* ---------- Instructor self-service badges ---------- */
+      .ix-badge {
+        display: inline-block; padding: 0.25rem 0.7rem; border-radius: 999px; background: rgba(43,108,176,0.1);
+        color: var(--cert-accent-dark); font-size: 0.75rem; font-weight: 700;
+      }
+
+      /* =========================================================
+         Instructor Management — page-specific ("im-" prefix)
+      ========================================================= */
+      .im-toolbar-card { padding: 1.1rem 1.2rem; margin-bottom: 1.1rem; }
+      .im-toolbar-grid {
+        display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr auto auto;
+        gap: 0.7rem; align-items: end;
+      }
+      @media (max-width: 1100px) { .im-toolbar-grid { grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 560px) { .im-toolbar-grid { grid-template-columns: 1fr; } }
+      .im-field label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.03em; }
+      .im-field input[type="text"], .im-field select {
+        width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border); border-radius: 10px;
+        background: var(--surface-3); color: var(--text); font: inherit; font-size: 0.86rem;
+      }
+      .im-field input[type="text"]:focus, .im-field select:focus {
+        outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,213,0,0.15);
+      }
+      .im-search-wrap { position: relative; }
+      .im-search-wrap span { position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+      .im-toolbar-btns { display: flex; gap: 0.5rem; }
+      .im-btn-sm { padding: 0.62rem 1.1rem; font-size: 0.82rem; border-radius: 10px; box-shadow: none; white-space: nowrap; }
+
+      .im-bulk-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+        padding: 0.85rem 1.2rem; margin-bottom: 0.9rem; background: #fff; border-radius: 16px;
+        border: 1px solid rgba(15,34,72,0.07); box-shadow: 0 6px 16px rgba(15,34,72,0.04);
+      }
+      .im-bulk-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+      .im-bulk-left, .im-bulk-right { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .im-bulk-left select {
+        padding: 0.55rem 0.8rem; border-radius: 10px; border: 1.5px solid var(--border);
+        background: var(--surface-3); font: inherit; font-size: 0.82rem; color: var(--text);
+      }
+      .im-chip {
+        display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.5rem 0.9rem;
+        border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+        border: 1px solid rgba(15,34,72,0.1); background: var(--surface-3); color: var(--text);
+        transition: opacity 0.15s ease, transform 0.1s ease;
+      }
+      .im-chip:hover { transform: translateY(-1px); }
+      .im-chip:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+      .im-chip.is-export { color: var(--cert-accent-dark); border-color: rgba(43,108,176,0.25); }
+
+      .im-table-card { padding: 1.2rem 1.2rem 0.6rem; }
+      .im-instructor-cell { display: flex; align-items: center; gap: 0.6rem; }
+      .im-avatar {
+        width: 34px; height: 34px; border-radius: 50%; background: rgba(43,108,176,0.14);
+        color: var(--cert-accent-dark); display: grid; place-items: center; font-weight: 700;
+        font-size: 0.78rem; flex-shrink: 0;
+      }
+      .im-instructor-name { font-weight: 700; color: var(--text); font-size: 0.86rem; }
+      .im-actions-cell { display: flex; align-items: center; gap: 0.35rem; }
+      .im-icon-btn {
+        width: 30px; height: 30px; border-radius: 9px; border: 1px solid rgba(15,34,72,0.08);
+        background: var(--surface-3); display: grid; place-items: center; cursor: pointer;
+        font-size: 0.85rem; color: var(--text); transition: background 0.15s ease;
+      }
+      .im-icon-btn:hover { background: var(--surface-2); }
+      .im-icon-btn.is-danger { color: #b33a3a; }
+      .im-icon-btn.is-danger:hover { background: rgba(228,72,63,0.12); }
+      .im-checkbox { width: 16px; height: 16px; cursor: pointer; }
+
+      .im-pagination {
+        display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+        padding: 1rem 0.2rem 1.2rem; font-size: 0.82rem; color: var(--muted);
+      }
+      .im-page-btns { display: flex; align-items: center; gap: 0.3rem; }
+      .im-page-btn {
+        min-width: 32px; height: 32px; padding: 0 0.4rem; border-radius: 8px; border: 1px solid rgba(15,34,72,0.1);
+        background: #fff; color: var(--text); font-weight: 600; font-size: 0.82rem; cursor: pointer;
+      }
+      .im-page-btn:hover:not(:disabled) { background: var(--surface-3); }
+      .im-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .im-page-btn.is-active { background: var(--accent-dark); color: #fff; border-color: var(--accent-dark); }
+      .im-rows-per-page { display: flex; align-items: center; gap: 0.5rem; }
+      .im-rows-per-page select {
+        padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid rgba(15,34,72,0.1); background: #fff; font: inherit; font-size: 0.82rem;
+      }
+
+      .im-modal-form .form-group { margin-bottom: 1rem; }
+      .im-modal-form input, .im-modal-form select {
+        width: 100%; padding: 0.85rem 1rem; border: 1.5px solid var(--border); border-radius: 12px;
+        background: var(--surface-3); color: var(--text); font: inherit;
+      }
+      .im-modal-form input:focus, .im-modal-form select:focus {
+        outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,213,0,0.15);
+      }
+      .im-modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; }
+      .im-toast {
+        position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 200;
+        max-width: 340px; padding: 0.9rem 1.1rem; border-radius: 14px;
+        background: var(--accent-dark); color: #fff; font-size: 0.86rem; font-weight: 600;
+        box-shadow: 0 12px 30px rgba(15,34,72,0.25);
+      }
+      .im-toast.is-error { background: #b33a3a; }
+      .im-toast.is-success { background: #2BA84A; }
+      .im-toast.hidden { display: none; }
+      .im-form-hint { font-size: 0.78rem; color: var(--muted); margin: -0.5rem 0 1rem; }
+      .im-view-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px solid rgba(15,34,72,0.08); font-size: 0.88rem; }
+      .im-view-row:last-child { border-bottom: none; }
+      .im-view-row span:first-child { color: var(--muted); font-weight: 600; }
+      .im-view-row span:last-child { font-weight: 600; color: var(--text); text-align: right; }
+
+      /* ---------- Dark Mode ---------- */
+      body[data-theme="dark"] {
+        --adx-surface: #0f1b2e;
+        --adx-surface-2: #16253d;
+        --adx-surface-3: #101c2a;
+        --adx-text: #f3f7ff;
+        --adx-muted: #9fb0c8;
+        --adx-border: rgba(255,255,255,0.12);
+        --adx-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      }
+
+      body[data-theme="dark"] .adx-topbar {
+        background: var(--adx-surface);
+        border-bottom-color: var(--adx-border);
+      }
+
+      body[data-theme="dark"] .adx-topbar h1 {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-topbar-right .theme-toggle {
+        display: inline-block !important;
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
+        z-index: auto !important;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(22,37,61,0.8);
+        color: #f3f7ff;
+        border-radius: 999px;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      body[data-theme="dark"] .adx-topbar-right .theme-toggle:hover {
+        background: rgba(30,45,70,0.95);
+      }
+
+      body[data-theme="dark"] .adx-bell {
+        background: rgba(16,28,42,0.8);
+        border-color: var(--adx-border);
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-profile-name {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-profile-role {
+        color: var(--adx-muted);
+      }
+
+      body[data-theme="dark"] .adx-stat-card {
+        background: var(--adx-surface);
+        border-color: var(--adx-border);
+        box-shadow: var(--adx-shadow);
+      }
+
+      body[data-theme="dark"] .adx-stat-value {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-stat-label,
+      body[data-theme="dark"] .adx-card-sub {
+        color: var(--adx-muted);
+      }
+
+      body[data-theme="dark"] .adx-card {
+        background: var(--adx-surface);
+        border-color: var(--adx-border);
+        box-shadow: var(--adx-shadow);
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-card h3 {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-empty {
+        color: var(--adx-muted);
+      }
+
+      body[data-theme="dark"] .adx-list-item {
+        background: var(--adx-surface-3);
+        border-color: var(--adx-border);
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-list-item-title {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-list-item-meta {
+        color: var(--adx-muted);
+      }
+
+      body[data-theme="dark"] .adx-table-wrap {
+        background: var(--adx-surface);
+        border-color: var(--adx-border);
+        box-shadow: var(--adx-shadow);
+      }
+
+      body[data-theme="dark"] .adx-table th {
+        color: var(--adx-muted);
+        border-bottom-color: var(--adx-border);
+      }
+
+      body[data-theme="dark"] .adx-table td {
+        color: var(--adx-text);
+        border-bottom-color: var(--adx-border);
+      }
+
+      body[data-theme="dark"] button,
+      body[data-theme="dark"] input,
+      body[data-theme="dark"] select,
+      body[data-theme="dark"] textarea {
+        background: var(--adx-surface-3);
+        border-color: var(--adx-border);
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-breadcrumb {
+        color: var(--adx-muted);
+      }
+
+      body[data-theme="dark"] .adx-page-head h2 {
+        color: var(--adx-text);
+      }
+
+      body[data-theme="dark"] .adx-page-head p {
+        color: var(--adx-muted);
+      }
+
+      /* ---------- Print (Export PDF) ---------- */
+      @media print {
+        .adx-sidebar, .adx-topbar, .adx-breadcrumb, .adx-page-head, .adx-stats-grid,
+        .im-toolbar-card, .im-bulk-bar, .im-pagination, .adx-grid-3, .im-actions-cell,
+        .im-table-card th:last-child, .im-table-card td:last-child,
+        .im-table-card th:first-child, .im-table-card td:first-child { display: none !important; }
+        .adx-main { margin-left: 0 !important; }
+        body { background: #fff !important; }
+        .im-table-card { box-shadow: none !important; border: none !important; }
+      }
+    </style>
+  </head>
+  <body data-page="manage-instructors">
+    <div class="adx-shell" id="adx-shell">
+      <div class="adx-backdrop" id="adx-backdrop"></div>
+
+      <!-- ============ Sidebar ============ -->
+      <aside class="adx-sidebar">
+        <a class="adx-brand" href="index.html" style="text-decoration:none;color:#fff;">
+          <img src="bhflogo.jpg" alt="BHF logo" />
+          <span class="adx-brand-text">
+            <strong>BHF</strong>
+            <span>TRAINING &amp; CERTIFICATE</span>
+          </span>
+        </a>
+        <nav class="adx-nav" aria-label="Admin sections">
+          <a href="admin.html"><span class="adx-nav-icon">📊</span> Dashboard</a>
+          <a href="manage-users.html"><span class="adx-nav-icon">👥</span> User Management</a>
+          <a href="manage-instructors.html" class="is-active"><span class="adx-nav-icon">👩‍🏫</span> Instructor Management</a>
+          <a href="manage-courses.html"><span class="adx-nav-icon">📘</span> Course Management</a>
+          <a href="quiz-management.html"><span class="adx-nav-icon">📝</span> Quiz Management</a>
+          <a href="certificates.html"><span class="adx-nav-icon">🏆</span> Certificates</a>
+          <a href="reports-analytics.html"><span class="adx-nav-icon">📈</span> Reports &amp; Analytics</a>
+          <a href="calendar.html"><span class="adx-nav-icon">📅</span> Calendar</a>
+          <a href="index.html"><span class="adx-nav-icon">🏠</span> Browse Home</a>
+          <a href="#"><span class="adx-nav-icon">⚙️</span> Settings</a>
+        </nav>
+        <div class="adx-sidebar-footer">
+          <a href="login.html" id="nav-auth-link" class="login-link" style="display:none;"><span class="adx-nav-icon">🔑</span> Login</a>
+          <a href="login.html" id="logout-button"><span class="adx-nav-icon">🚪</span> Logout</a>
+        </div>
+      </aside>
+
+      <!-- ============ Main column ============ -->
+      <div class="adx-main">
+        <header class="adx-topbar">
+          <div class="adx-topbar-left">
+            <button class="adx-hamburger" id="adx-hamburger" type="button" aria-label="Toggle menu">☰</button>
+            <h1 id="im-h1">Instructor Management</h1>
+          </div>
+          <div class="adx-topbar-right">
+            <button id="bhf-theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">🌙 Dark mode</button>
+            <a href="admin.html#adx-notifications" class="adx-bell" id="im-bell-link" aria-label="Notifications">
+              🔔
+              <span class="adx-bell-count" id="adx-bell-count">0</span>
+            </a>
+            <div class="adx-profile">
+              <div class="adx-profile-avatar" id="im-profile-avatar">A</div>
+              <div>
+                <p class="adx-profile-name" id="im-profile-name">Admin</p>
+                <p class="adx-profile-role" id="im-profile-role">Administrator</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div class="adx-content">
+          <p class="adx-breadcrumb" id="im-breadcrumb"><a href="admin.html">Dashboard</a> &nbsp;›&nbsp; Instructor Management</p>
+
+          <!-- ============ Admin view: manage all instructor accounts ============ -->
+          <div id="im-admin-view">
+          <div class="adx-page-head">
+            <div>
+              <h2>Instructor Management</h2>
+              <p>Manage and monitor all instructors in the system.</p>
+            </div>
+            <button class="btn btn-primary" id="im-add-btn" type="button">+ Add New Instructor</button>
+          </div>
+
+          <!-- ============ Stat cards ============ -->
+          <div class="adx-stats-grid">
+            <div class="adx-stat-card">
+              <div class="adx-stat-top">
+                <div class="adx-stat-icon" style="background:rgba(43,108,176,0.12); color:var(--cert-accent-dark);">👩‍🏫</div>
+              </div>
+              <div class="adx-stat-value" id="im-stat-total">0</div>
+              <div class="adx-stat-label">Total Instructors</div>
+            </div>
+            <div class="adx-stat-card">
+              <div class="adx-stat-top">
+                <div class="adx-stat-icon" style="background:rgba(43,168,74,0.14); color:#2BA84A;">✅</div>
+              </div>
+              <div class="adx-stat-value" id="im-stat-active">0</div>
+              <div class="adx-stat-label">Active Instructors</div>
+            </div>
+            <div class="adx-stat-card">
+              <div class="adx-stat-top">
+                <div class="adx-stat-icon" style="background:rgba(228,72,63,0.12); color:#E4483F;">🚫</div>
+              </div>
+              <div class="adx-stat-value" id="im-stat-inactive">0</div>
+              <div class="adx-stat-label">Inactive Instructors</div>
+            </div>
+            <div class="adx-stat-card">
+              <div class="adx-stat-top">
+                <div class="adx-stat-icon" style="background:rgba(124,77,255,0.14); color:#7C4DFF;">➕</div>
+              </div>
+              <div class="adx-stat-value" id="im-stat-new">0</div>
+              <div class="adx-stat-label">New This Month</div>
+            </div>
+            <div class="adx-stat-card">
+              <div class="adx-stat-top">
+                <div class="adx-stat-icon" style="background:rgba(255,213,0,0.2); color:#8a6d00;">📚</div>
+              </div>
+              <div class="adx-stat-value" id="im-stat-courses">0</div>
+              <div class="adx-stat-label">Total Courses</div>
+            </div>
+          </div>
+
+          <!-- ============ Bulk actions ============ -->
+          <div class="im-bulk-bar">
+            <div class="im-bulk-left">
+              <span class="im-bulk-label">Bulk Actions:</span>
+              <select id="im-bulk-select">
+                <option value="">Select Action</option>
+                <option value="activate">Activate</option>
+                <option value="deactivate">Deactivate</option>
+                <option value="delete">Delete</option>
+              </select>
+              <button class="btn btn-primary im-btn-sm" id="im-bulk-apply" type="button" disabled>Apply</button>
+            </div>
+            <div class="im-bulk-right">
+              <button class="im-chip is-export" id="im-export-csv" type="button">⬇️ Export CSV</button>
+              <button class="im-chip is-export" id="im-export-pdf" type="button">📄 Export PDF</button>
+            </div>
+          </div>
+
+          <!-- ============ Instructors table ============ -->
+          <div class="adx-card im-table-card">
+            <div class="adx-table-wrap">
+              <table class="adx-table" id="im-table">
+                <thead>
+                  <tr>
+                    <th><input type="checkbox" class="im-checkbox" id="im-select-all" /></th>
+                    <th>ID</th>
+                    <th>Instructor</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Courses</th>
+                    <th>Students</th>
+                    <th>Status</th>
+                    <th>Joined Date</th>
+                    <th>Last Login</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="im-table-body">
+                  <tr><td colspan="11"><p class="adx-empty">Loading instructors…</p></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="im-pagination">
+              <span id="im-pagination-summary">Showing 0 of 0 instructors</span>
+              <div class="im-page-btns" id="im-page-btns"></div>
+              <div class="im-rows-per-page">
+                <span>Rows per page</span>
+                <select id="im-rows-per-page">
+                  <option value="6">6</option>
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ Activities / Top Instructors / Department Distribution ============ -->
+          <div class="adx-grid-3" style="margin-top: 1.4rem;">
+            <div class="adx-card">
+              <div class="adx-card-head">
+                <h3>Recent Instructor Activities</h3>
+                <a href="admin.html#adx-notifications">View All</a>
+              </div>
+              <p class="adx-card-sub">Latest actions from instructor accounts</p>
+              <div id="im-activities-list" class="adx-list">
+                <p class="adx-empty">Loading recent activities…</p>
+              </div>
+            </div>
+            <div class="adx-card">
+              <div class="adx-card-head">
+                <h3>Top Instructors by Enrollments</h3>
+              </div>
+              <p class="adx-card-sub">Ranked by total students reached</p>
+              <div id="im-top-instructors"></div>
+            </div>
+            <div class="adx-card">
+              <h3>Department Distribution</h3>
+              <p class="adx-card-sub">Instructors grouped by department</p>
+              <div class="adx-chart-wrap"><canvas id="im-department-chart"></canvas></div>
+              <div class="im-legend" id="im-department-legend"></div>
+            </div>
+          </div>
+          </div> <!-- /#im-admin-view -->
+
+          <!-- ============ Instructor view: self-service course/exam upload ============
+               Shown instead of the admin table when the logged-in user is an
+               instructor (not an admin). Reuses the same ids that script.js's
+               page === "instructor" block already wires up (initInstructorCourses /
+               initInstructorExams), so no changes to script.js are needed. -->
+          <div id="im-instructor-view" class="hidden">
+            <div class="adx-page-head">
+              <div>
+                <h2>My Courses &amp; Exams</h2>
+                <p>Create courses, build modules and exam questions, attach materials, and schedule exams.</p>
+              </div>
+              <a class="btn btn-primary" href="add-course.html">+ Add New Course</a>
+            </div>
+
+            <div class="adx-stats-grid" style="grid-template-columns: repeat(2, minmax(0,1fr));">
+              <div class="adx-stat-card">
+                <div class="adx-stat-icon" style="background:rgba(43,108,176,0.12); color:var(--cert-accent-dark);">📘</div>
+                <div class="adx-stat-value" id="ix-stat-courses">0</div>
+                <div class="adx-stat-label">My Courses</div>
+              </div>
+              <div class="adx-stat-card">
+                <div class="adx-stat-icon" style="background:rgba(255,213,0,0.2); color:#8a6d00;">📅</div>
+                <div class="adx-stat-value" id="ix-stat-exams">0</div>
+                <div class="adx-stat-label">Scheduled Exams</div>
+              </div>
+            </div>
+
+            <!-- My Courses -->
+            <div class="adx-card">
+              <div class="adx-card-head">
+                <div>
+                  <h3>My Courses</h3>
+                  <p class="adx-card-sub">Courses, modules, and quiz/exam questions you've published. Use "Add Course" to build a new one, including modules and exam questions.</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                  <span class="ix-badge" id="instructor-courses-count-badge">0 Courses</span>
+                  <a class="btn btn-secondary im-btn-sm" href="add-course.html">+ Add Program</a>
+                </div>
+              </div>
+              <div id="instructor-course-list-panel">
+                <p class="adx-empty">Loading your courses…</p>
+              </div>
+            </div>
+
+            <!-- Upload Course Materials -->
+            <div class="adx-card">
+              <div class="adx-card-head">
+                <div>
+                  <h3>Upload Course Materials</h3>
+                  <p class="adx-card-sub">Attach a study materials PDF to one of your own courses. We'll try to auto-parse modules and quiz questions from it.</p>
+                </div>
+              </div>
+              <form id="materials-form" class="im-modal-form">
+                <div class="form-group">
+                  <label for="admin-course-select">Course</label>
+                  <select id="admin-course-select" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="admin-course-material-file">Materials PDF</label>
+                  <input id="admin-course-material-file" type="file" accept="application/pdf" required />
+                </div>
+                <div class="im-modal-actions" style="justify-content:flex-start;">
+                  <button type="submit" class="btn btn-primary">Upload Materials</button>
+                </div>
+                <p id="materials-note" class="form-note"></p>
+              </form>
+            </div>
+
+            <!-- Schedule Exam -->
+            <div class="adx-card">
+              <div class="adx-card-head">
+                <div>
+                  <h3>Schedule Exam</h3>
+                  <p class="adx-card-sub">Set an exam date for one of your courses. Learners enrolled in that course will see it on their dashboard.</p>
+                </div>
+                <span class="ix-badge" id="exams-count-badge">0 Scheduled</span>
+              </div>
+              <form id="exam-schedule-form" class="im-modal-form" style="margin-bottom:1.25rem;">
+                <div class="form-group">
+                  <label for="exam-course-select">Course</label>
+                  <select id="exam-course-select" required></select>
+                </div>
+                <div class="im-toolbar-grid" style="grid-template-columns: 1fr 1fr;">
+                  <div class="form-group">
+                    <label for="exam-date-input">Exam date</label>
+                    <input id="exam-date-input" type="date" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="exam-time-input">Exam time</label>
+                    <input id="exam-time-input" type="time" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="exam-notes-input">Notes (optional)</label>
+                  <input id="exam-notes-input" type="text" placeholder="e.g. Room 204, bring a calculator" />
+                </div>
+                <div class="im-modal-actions" style="justify-content:flex-start;">
+                  <button type="submit" class="btn btn-primary">Schedule Exam</button>
+                </div>
+                <p id="exam-schedule-note" class="form-note"></p>
+              </form>
+
+              <div id="upcoming-exams-list">
+                <p class="adx-empty">Loading upcoming exams…</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Add New Instructor modal ============ -->
+    <div id="im-add-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-add-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-add-modal-title">Add New Instructor</h3>
+        <form id="im-add-form" class="im-modal-form">
+          <div class="form-group">
+            <label for="im-add-name">Full Name</label>
+            <input id="im-add-name" type="text" placeholder="e.g. Juan Dela Cruz" required />
+          </div>
+          <div class="form-group">
+            <label for="im-add-email">Email</label>
+            <input id="im-add-email" type="email" placeholder="name@bhf.com" required />
+          </div>
+          <div class="form-group">
+            <label for="im-add-password">Temporary Password</label>
+            <input id="im-add-password" type="password" placeholder="At least 6 characters" minlength="6" required />
+          </div>
+          <div class="form-group">
+            <label for="im-add-department">Department</label>
+            <input id="im-add-department" type="text" placeholder="e.g. Information Technology" list="im-department-options" />
+            <datalist id="im-department-options"></datalist>
+          </div>
+          <p class="im-form-hint">This creates a real sign-in account for the instructor. Share the email and temporary password with them so they can log in and change it from their profile.</p>
+          <p id="im-add-form-note" class="form-note"></p>
+          <div class="im-modal-actions">
+            <button type="button" class="btn btn-secondary" data-im-close>Cancel</button>
+            <button id="im-add-submit" type="submit" class="btn btn-primary">Save Instructor</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ View Instructor modal ============ -->
+    <div id="im-view-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-view-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-view-modal-title">Instructor Details</h3>
+        <div id="im-view-content"></div>
+      </div>
+    </div>
+
+    <!-- ============ Generic confirm modal (replaces native window.confirm,
+         which browsers can silently block after repeated dialogs) ============ -->
+    <div id="im-confirm-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-confirm-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" id="im-confirm-cancel-x" aria-label="Close dialog">×</button>
+        <h3 id="im-confirm-modal-title">Please confirm</h3>
+        <p id="im-confirm-message" style="color:var(--muted); font-size:0.9rem;"></p>
+        <div class="im-modal-actions">
+          <button type="button" class="btn btn-secondary" id="im-confirm-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="im-confirm-ok">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Inline toast for success/error feedback (replaces native alert) ============ -->
+    <div id="im-toast" class="im-toast hidden"></div>
+
+    <!-- ============ Edit Instructor modal ============ -->
+    <div id="im-edit-modal" class="dashboard-modal hidden" role="dialog" aria-modal="true" aria-labelledby="im-edit-modal-title">
+      <div class="dashboard-modal-card">
+        <button class="dashboard-modal-close" type="button" data-im-close aria-label="Close dialog">×</button>
+        <h3 id="im-edit-modal-title">Edit Instructor</h3>
+        <form id="im-edit-form" class="im-modal-form">
+          <input type="hidden" id="im-edit-id" />
+          <div class="form-group">
+            <label for="im-edit-name">Full Name</label>
+            <input id="im-edit-name" type="text" required />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input id="im-edit-email" type="email" disabled />
+          </div>
+          <div class="form-group">
+            <label for="im-edit-department">Department</label>
+            <input id="im-edit-department" type="text" list="im-department-options" />
+          </div>
+          <div class="form-group">
+            <label for="im-edit-status">Status</label>
+            <select id="im-edit-status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <p class="im-form-hint">Setting status to Inactive revokes their instructor access without deleting their published courses.</p>
+          <p id="im-edit-form-note" class="form-note"></p>
+          <div class="im-modal-actions">
+            <button type="button" class="btn btn-secondary" data-im-close>Cancel</button>
+            <button id="im-edit-submit" type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- script.js manages auth/session (login pill, logout button) and exposes
+         window.createInstructorAccount / window.removeInstructorAccount -->
+    <script type="module" src="script.js"></script>
+    <script>
+      if (typeof updateHeaderAuthLink === 'function') {
+        updateHeaderAuthLink();
+      }
+      // Mobile sidebar toggle
+      const adxShell = document.getElementById('adx-shell');
+      const adxHamburger = document.getElementById('adx-hamburger');
+      const adxBackdrop = document.getElementById('adx-backdrop');
+      adxHamburger?.addEventListener('click', () => adxShell.classList.toggle('adx-sidebar-open'));
+      adxBackdrop?.addEventListener('click', () => adxShell.classList.remove('adx-sidebar-open'));
+    </script>
+
+    <!-- This page's own module: guards the route, pulls live Firestore data,
+         and renders the stats, filters, table, chart, and modals. -->
+    <script type="module">
+      import { db } from "./firebase-init.js";
+      import {
+        collection, getDocs, doc, setDoc, deleteDoc
+      } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+      /* ---------- Route guard: admins only ---------- */
+      const isLocalPreview =
+        location.protocol === "file:" ||
+        location.hostname === "localhost" ||
+        location.hostname === "127.0.0.1";
+
+      if (window.authReadyPromise) await window.authReadyPromise;
+
+      if (!isLocalPreview) {
+        if (!window.isAuthenticated || !window.isAuthenticated()) {
+          window.location.href = "login.html";
+        } else if (!window.isAdminOrInstructor || !window.isAdminOrInstructor()) {
+          window.location.href = "dashboard.html";
+        }
+      }
+
+      const viewerIsAdmin = isLocalPreview ? true : Boolean(window.isAdmin && window.isAdmin());
+
+      if (!viewerIsAdmin) {
+        /* =========================================================
+           Instructor branch: show the self-service view (My Courses,
+           Upload Materials, Schedule Exam) instead of the admin table,
+           then hand off to the initInstructorCourses/initInstructorExams
+           functions that script.js already defines for this account type.
+        ========================================================= */
+        document.getElementById("im-admin-view")?.classList.add("hidden");
+        document.getElementById("im-instructor-view")?.classList.remove("hidden");
+        document.getElementById("im-h1").textContent = "My Courses & Exams";
+        document.getElementById("im-breadcrumb").innerHTML = '<a href="instructor.html">Dashboard</a> &nbsp;›&nbsp; My Courses & Exams';
+        document.getElementById("im-bell-link")?.remove();
+
+        const ixAuth = window.getAuth ? window.getAuth() : null;
+        const ixLabel = ixAuth?.name || (ixAuth?.email ? ixAuth.email.split("@")[0] : "Instructor");
+        const ixNameEl = document.getElementById("im-profile-name");
+        const ixRoleEl = document.getElementById("im-profile-role");
+        const ixAvatarEl = document.getElementById("im-profile-avatar");
+        if (ixNameEl) ixNameEl.textContent = ixLabel;
+        if (ixRoleEl) ixRoleEl.textContent = "Instructor";
+        if (ixAvatarEl) ixAvatarEl.textContent = (ixLabel.trim().charAt(0) || "I").toUpperCase();
+
+        if (typeof window.initInstructorCourses === "function") window.initInstructorCourses();
+        if (typeof window.initInstructorExams === "function") await window.initInstructorExams();
+
+        const syncIxStats = () => {
+          const courseBadge = document.getElementById("instructor-courses-count-badge");
+          const examBadge = document.getElementById("exams-count-badge");
+          const statCourses = document.getElementById("ix-stat-courses");
+          const statExams = document.getElementById("ix-stat-exams");
+          if (courseBadge && statCourses) {
+            const n = parseInt(courseBadge.textContent, 10);
+            statCourses.textContent = Number.isFinite(n) ? n : 0;
+          }
+          if (examBadge && statExams) {
+            const n = parseInt(examBadge.textContent, 10);
+            statExams.textContent = Number.isFinite(n) ? n : 0;
+          }
+        };
+        syncIxStats();
+        let ixSyncTicks = 0;
+        const ixSyncTimer = setInterval(() => {
+          syncIxStats();
+          ixSyncTicks += 1;
+          if (ixSyncTicks >= 5) clearInterval(ixSyncTimer);
+        }, 1000);
+      } else {
+      /* =========================================================
+         Admin branch: everything below is the existing admin-only
+         Instructor Management experience (Firestore fetch, table,
+         filters, bulk actions, charts, modals — unchanged).
+      ========================================================= */
+
+      /* ---------- Helpers ---------- */
+      const escapeHtml = (str) =>
+        String(str ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+
+      const fetchCollection = async (name) => {
+        try {
+          const snapshot = await getDocs(collection(db, name));
+          return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (error) {
+          console.error(`Failed to load "${name}" from Firestore`, error);
+          return [];
+        }
+      };
+
+      const initials = (name) => {
+        const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        return (parts[0][0] + (parts[1]?.[0] || "")).toUpperCase();
+      };
+
+      const timeAgo = (isoString) => {
+        if (!isoString) return "";
+        const then = new Date(isoString).getTime();
+        if (Number.isNaN(then)) return "";
+        const diffMs = Date.now() - then;
+        const minutes = Math.floor(diffMs / 60000);
+        if (minutes < 1) return "just now";
+        if (minutes < 60) return `${minutes}m ago`;
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours}h ago`;
+        const days = Math.floor(hours / 24);
+        if (days < 30) return `${days}d ago`;
+        return new Date(isoString).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      };
+
+      const notificationIcon = (type) => ({
+        enrollment: "📝", certificate: "🏆", exam: "📅", course: "📘"
+      }[type] || "🔔");
+
+      const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "—";
+      const fmtDateTime = (iso) => iso ? new Date(iso).toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+
+      /* ---------- Load all data in parallel ---------- */
+      const [instructorsRaw, courses, enrollments, users, notifications] = await Promise.all([
+        fetchCollection("instructors"),
+        fetchCollection("courses"),
+        fetchCollection("enrollments"),
+        fetchCollection("users"),
+        fetchCollection("notifications")
+      ]);
+
+      const emailKey = (e) => (e || "").trim().toLowerCase();
+      const usersByEmail = new Map(users.map((u) => [emailKey(u.email), u]));
+
+      /* ---------- Normalize each instructor row (real data only) ---------- */
+      // NOTE: an instructor's Firestore doc id IS their Firebase Auth uid
+      // (see createInstructorAccount in script.js) — there is no separate
+      // "uid" field stored inside the document, so we must read i.id here.
+      const sortedForIds = [...instructorsRaw].sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+      const idByUid = new Map();
+      sortedForIds.forEach((i, idx) => idByUid.set(i.id, `INS-${String(idx + 1).padStart(4, "0")}`));
+
+      const instructors = instructorsRaw.map((i) => {
+        const theirCourses = courses.filter((c) => c.instructorId === i.id);
+        const theirTitles = new Set(theirCourses.map((c) => c.title));
+        const theirStudents = enrollments.filter((e) => theirTitles.has(e.course)).length;
+        const linkedUser = usersByEmail.get(emailKey(i.email));
+        return {
+          uid: i.id,
+          idLabel: idByUid.get(i.id) || "—",
+          name: i.name || (i.email ? i.email.split("@")[0] : "Instructor"),
+          email: i.email || "",
+          department: i.department || "",
+          status: i.active === false ? "inactive" : "active",
+          createdAt: i.createdAt || null,
+          lastLoginAt: linkedUser?.lastLoginAt || null,
+          courseCount: theirCourses.length,
+          studentCount: theirStudents
+        };
+      });
+
+      /* ---------- Stat cards ---------- */
+      const now = new Date();
+      const totalInstructors = instructors.length;
+      const activeInstructors = instructors.filter((i) => i.status === "active").length;
+      const inactiveInstructors = instructors.filter((i) => i.status === "inactive").length;
+      const newThisMonth = instructors.filter((i) => {
+        if (!i.createdAt) return false;
+        const d = new Date(i.createdAt);
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }).length;
+
+      document.getElementById("im-stat-total").textContent = totalInstructors.toLocaleString("en-US");
+      document.getElementById("im-stat-active").textContent = activeInstructors.toLocaleString("en-US");
+      document.getElementById("im-stat-inactive").textContent = inactiveInstructors.toLocaleString("en-US");
+      document.getElementById("im-stat-new").textContent = newThisMonth.toLocaleString("en-US");
+      document.getElementById("im-stat-courses").textContent = courses.length.toLocaleString("en-US");
+
+      /* ---------- Department datalist options (used by Add/Edit instructor forms) ---------- */
+      const departmentOptionsList = document.getElementById("im-department-options");
+      const departments = [...new Set(instructors.map((i) => i.department).filter(Boolean))].sort();
+      departments.forEach((dep) => {
+        const dlOpt = document.createElement("option");
+        dlOpt.value = dep;
+        departmentOptionsList.appendChild(dlOpt);
+      });
+
+      /* ---------- Department distribution chart ---------- */
+      const deptColors = ["#2B6CB0", "#7C4DFF", "#2BA84A", "#FFD500", "#E4483F", "#00B8D9", "#F58B00", "#8a6d00"];
+      const deptCounts = {};
+      instructors.forEach((i) => {
+        const key = i.department || "Unassigned";
+        deptCounts[key] = (deptCounts[key] || 0) + 1;
+      });
+      const deptLabels = Object.keys(deptCounts);
+
+      if (window.Chart && deptLabels.length) {
+        new Chart(document.getElementById("im-department-chart"), {
+          type: "doughnut",
+          data: {
+            labels: deptLabels,
+            datasets: [{
+              data: deptLabels.map((l) => deptCounts[l]),
+              backgroundColor: deptLabels.map((_, idx) => deptColors[idx % deptColors.length]),
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+
+      const deptLegend = document.getElementById("im-department-legend");
+      deptLegend.innerHTML = deptLabels.length
+        ? deptLabels.map((l, idx) => {
+            const pct = totalInstructors ? Math.round((deptCounts[l] / totalInstructors) * 100) : 0;
+            return `
+              <div class="im-legend-row">
+                <span class="im-legend-dot" style="background:${deptColors[idx % deptColors.length]};"></span>
+                <span class="im-legend-label">${escapeHtml(l)}</span>
+                <span class="im-legend-value">${deptCounts[l]} (${pct}%)</span>
+              </div>
+            `;
+          }).join("")
+        : `<p class="adx-empty">No departments assigned yet.</p>`;
+
+      /* ---------- Recent Instructor Activities ---------- */
+      const sortedNotifications = [...notifications].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      const bellCount = document.getElementById("adx-bell-count");
+      const unreadCount = sortedNotifications.filter((n) => !n.read).length;
+      if (bellCount) bellCount.textContent = unreadCount;
+
+      const activitiesList = document.getElementById("im-activities-list");
+      const recentActivities = sortedNotifications.slice(0, 6);
+      activitiesList.innerHTML = recentActivities.length
+        ? recentActivities.map((n) => `
+            <div class="adx-list-item">
+              <div>
+                <p class="adx-list-item-title">${notificationIcon(n.type)} ${escapeHtml(n.message)}</p>
+                <p class="adx-list-item-meta">${timeAgo(n.createdAt)}</p>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="adx-empty">No recent activity yet.</p>`;
+
+      /* ---------- Top Instructors by Enrollments ---------- */
+      const topInstructors = [...instructors]
+        .sort((a, b) => b.studentCount - a.studentCount || b.courseCount - a.courseCount)
+        .slice(0, 5);
+      const maxStudents = Math.max(1, ...topInstructors.map((i) => i.studentCount));
+
+      document.getElementById("im-top-instructors").innerHTML = topInstructors.length
+        ? topInstructors.map((i) => `
+            <div class="im-instructor-row">
+              <div class="im-instructor-row-head">
+                <div class="im-instructor-avatar">${initials(i.name)}</div>
+                <span class="im-name">${escapeHtml(i.name)}</span>
+                <span class="im-count">${i.studentCount} student${i.studentCount === 1 ? "" : "s"}</span>
+              </div>
+              <div class="im-progress-track"><div class="im-progress-fill" style="width:${(i.studentCount / maxStudents) * 100}%;"></div></div>
+            </div>
+          `).join("")
+        : `<p class="adx-empty">No instructors yet.</p>`;
+
+      /* =========================================================
+         Table: filtering, sorting, pagination, selection
+      ========================================================= */
+      const tableBody = document.getElementById("im-table-body");
+      const paginationSummary = document.getElementById("im-pagination-summary");
+      const pageBtnsWrap = document.getElementById("im-page-btns");
+      const rowsPerPageSelect = document.getElementById("im-rows-per-page");
+      const selectAllCheckbox = document.getElementById("im-select-all");
+
+      let currentPage = 1;
+      let rowsPerPage = Number(rowsPerPageSelect.value) || 10;
+      let selectedUids = new Set();
+      let filteredInstructors = [...instructors];
+
+      /* No search/filter toolbar anymore — the table always shows every
+         instructor. Kept as a function (instead of inlining) since other
+         parts of the page call it to refresh the table after add/edit/
+         delete/status-change actions. */
+      const applyFilters = () => {
+        filteredInstructors = [...instructors];
+        currentPage = 1;
+        renderTable();
+      };
+
+      const rowHtml = (i) => {
+        const statusPillClass = i.status === "active" ? "is-ok" : "is-bad";
+        return `
+          <tr data-uid="${escapeHtml(i.uid)}">
+            <td><input type="checkbox" class="im-checkbox im-row-check" data-uid="${escapeHtml(i.uid)}" ${selectedUids.has(i.uid) ? "checked" : ""} /></td>
+            <td>${escapeHtml(i.idLabel)}</td>
+            <td>
+              <div class="im-instructor-cell">
+                <div class="im-avatar">${initials(i.name)}</div>
+                <span class="im-instructor-name">${escapeHtml(i.name)}</span>
+              </div>
+            </td>
+            <td>${escapeHtml(i.email)}</td>
+            <td>${escapeHtml(i.department || "—")}</td>
+            <td>${i.courseCount}</td>
+            <td>${i.studentCount}</td>
+            <td><span class="adx-status-pill ${statusPillClass}">${i.status === "active" ? "Active" : "Inactive"}</span></td>
+            <td>${fmtDate(i.createdAt)}</td>
+            <td>${fmtDateTime(i.lastLoginAt)}</td>
+            <td>
+              <div class="im-actions-cell">
+                <button class="im-icon-btn im-view-btn" data-uid="${escapeHtml(i.uid)}" type="button" title="View">👁️</button>
+                <button class="im-icon-btn im-edit-btn" data-uid="${escapeHtml(i.uid)}" type="button" title="Edit">✏️</button>
+                <button class="im-icon-btn im-toggle-status-btn" data-uid="${escapeHtml(i.uid)}" data-next-status="${i.status === "active" ? "inactive" : "active"}" type="button" title="${i.status === "active" ? "Deactivate" : "Activate"}">${i.status === "active" ? "⏸️" : "▶️"}</button>
+                <button class="im-icon-btn is-danger im-delete-btn" data-uid="${escapeHtml(i.uid)}" type="button" title="Delete">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      };
+
+      const updateBulkBar = () => {
+        document.getElementById("im-bulk-apply").disabled = selectedUids.size === 0 || !bulkSelect.value;
+      };
+
+      const renderPagination = () => {
+        const totalRows = filteredInstructors.length;
+        const totalPages = Math.max(1, Math.ceil(totalRows / rowsPerPage));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const start = totalRows === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
+        const end = Math.min(currentPage * rowsPerPage, totalRows);
+        paginationSummary.textContent = `Showing ${start} to ${end} of ${totalRows} instructor${totalRows === 1 ? "" : "s"}`;
+
+        let btns = "";
+        btns += `<button class="im-page-btn" data-page="prev" ${currentPage === 1 ? "disabled" : ""}>‹</button>`;
+        const windowSize = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(windowSize / 2));
+        let endPage = Math.min(totalPages, startPage + windowSize - 1);
+        startPage = Math.max(1, endPage - windowSize + 1);
+        if (startPage > 1) btns += `<button class="im-page-btn" data-page="1">1</button>${startPage > 2 ? `<span>…</span>` : ""}`;
+        for (let p = startPage; p <= endPage; p++) {
+          btns += `<button class="im-page-btn ${p === currentPage ? "is-active" : ""}" data-page="${p}">${p}</button>`;
+        }
+        if (endPage < totalPages) btns += `${endPage < totalPages - 1 ? `<span>…</span>` : ""}<button class="im-page-btn" data-page="${totalPages}">${totalPages}</button>`;
+        btns += `<button class="im-page-btn" data-page="next" ${currentPage === totalPages ? "disabled" : ""}>›</button>`;
+        pageBtnsWrap.innerHTML = btns;
+
+        pageBtnsWrap.querySelectorAll("[data-page]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const val = btn.getAttribute("data-page");
+            if (val === "prev") currentPage = Math.max(1, currentPage - 1);
+            else if (val === "next") currentPage = Math.min(totalPages, currentPage + 1);
+            else currentPage = Number(val);
+            renderTable();
+          });
+        });
+      };
+
+      const renderTable = () => {
+        const totalRows = filteredInstructors.length;
+        const totalPages = Math.max(1, Math.ceil(totalRows / rowsPerPage));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const startIdx = (currentPage - 1) * rowsPerPage;
+        const pageRows = filteredInstructors.slice(startIdx, startIdx + rowsPerPage);
+
+        tableBody.innerHTML = pageRows.length
+          ? pageRows.map(rowHtml).join("")
+          : `<tr><td colspan="11"><p class="adx-empty">No instructors match your filters.</p></td></tr>`;
+
+        const pageUids = pageRows.map((i) => i.uid);
+        selectAllCheckbox.checked = pageUids.length > 0 && pageUids.every((u) => selectedUids.has(u));
+
+        tableBody.querySelectorAll(".im-row-check").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const uid = cb.getAttribute("data-uid");
+            if (cb.checked) selectedUids.add(uid); else selectedUids.delete(uid);
+            selectAllCheckbox.checked = pageUids.every((u) => selectedUids.has(u));
+            updateBulkBar();
+          });
+        });
+
+        tableBody.querySelectorAll(".im-view-btn").forEach((btn) => btn.addEventListener("click", () => openViewModal(btn.getAttribute("data-uid"))));
+        tableBody.querySelectorAll(".im-edit-btn").forEach((btn) => btn.addEventListener("click", () => openEditModal(btn.getAttribute("data-uid"))));
+        tableBody.querySelectorAll(".im-delete-btn").forEach((btn) => btn.addEventListener("click", () => deleteInstructors([btn.getAttribute("data-uid")])));
+        tableBody.querySelectorAll(".im-toggle-status-btn").forEach((btn) => btn.addEventListener("click", async () => {
+          const uid = btn.getAttribute("data-uid");
+          const nextStatus = btn.getAttribute("data-next-status");
+          btn.disabled = true;
+          await setInstructorStatus(uid, nextStatus);
+          document.getElementById("im-stat-active").textContent = instructors.filter((x) => x.status === "active").length.toLocaleString("en-US");
+          document.getElementById("im-stat-inactive").textContent = instructors.filter((x) => x.status === "inactive").length.toLocaleString("en-US");
+          renderTable();
+        }));
+
+        renderPagination();
+        updateBulkBar();
+      };
+
+      selectAllCheckbox.addEventListener("change", () => {
+        const startIdx = (currentPage - 1) * rowsPerPage;
+        const pageUids = filteredInstructors.slice(startIdx, startIdx + rowsPerPage).map((i) => i.uid);
+        if (selectAllCheckbox.checked) pageUids.forEach((u) => selectedUids.add(u));
+        else pageUids.forEach((u) => selectedUids.delete(u));
+        renderTable();
+      });
+
+      rowsPerPageSelect.addEventListener("change", () => {
+        rowsPerPage = Number(rowsPerPageSelect.value) || 10;
+        currentPage = 1;
+        renderTable();
+      });
+
+      /* =========================================================
+         Row-level instructor find/update helpers
+      ========================================================= */
+      const findInstructor = (uid) => instructors.find((i) => i.uid === uid);
+
+      const setInstructorStatus = async (uid, status) => {
+        const i = findInstructor(uid);
+        if (!i) return;
+        try {
+          await setDoc(doc(db, "instructors", uid), { active: status === "active" }, { merge: true });
+          i.status = status;
+          showToast(`${i.name} is now ${status === "active" ? "active" : "inactive"}.`, "success");
+        } catch (error) {
+          console.error("Failed to update instructor status", error);
+          showToast(`Couldn't update ${i.name}'s status: ${error?.message || "unknown error"}`, "error");
+        }
+      };
+
+      const deleteInstructors = async (uids) => {
+        const targets = uids.map(findInstructor).filter(Boolean);
+        if (!targets.length) return;
+        const label = targets.length === 1 ? targets[0].name : `${targets.length} instructors`;
+        const confirmed = await confirmDialog(
+          `Remove ${label}? This revokes their instructor portal access. ` +
+          `Their published courses stay live, and their sign-in account is not deleted.`
+        );
+        if (!confirmed) return;
+
+        let removedCount = 0;
+        for (const i of targets) {
+          try {
+            if (window.removeInstructorAccount) {
+              await window.removeInstructorAccount(i.uid);
+            } else {
+              await deleteDoc(doc(db, "instructors", i.uid));
+            }
+            const idx = instructors.findIndex((x) => x.uid === i.uid);
+            if (idx !== -1) instructors.splice(idx, 1);
+            selectedUids.delete(i.uid);
+            removedCount += 1;
+          } catch (error) {
+            console.error(`Failed to remove instructor ${i.uid}`, error);
+            showToast(`Couldn't remove ${i.name}: ${error?.message || "unknown error"}`, "error");
+          }
+        }
+        if (removedCount) showToast(`Removed ${removedCount} instructor${removedCount === 1 ? "" : "s"}.`, "success");
+        document.getElementById("im-stat-total").textContent = instructors.length.toLocaleString("en-US");
+        applyFilters();
+      };
+
+      /* ---------- Bulk actions ---------- */
+      const bulkSelect = document.getElementById("im-bulk-select");
+      bulkSelect.addEventListener("change", updateBulkBar);
+      document.getElementById("im-bulk-apply").addEventListener("click", async () => {
+        const action = bulkSelect.value;
+        if (!action || selectedUids.size === 0) return;
+        if (action === "activate") await Promise.all([...selectedUids].map((uid) => setInstructorStatus(uid, "active")));
+        else if (action === "deactivate") await Promise.all([...selectedUids].map((uid) => setInstructorStatus(uid, "inactive")));
+        else if (action === "delete") { await deleteInstructors([...selectedUids]); bulkSelect.value = ""; return; }
+        bulkSelect.value = "";
+        renderTable();
+      });
+
+      /* ---------- Export CSV ---------- */
+      document.getElementById("im-export-csv").addEventListener("click", () => {
+        const headers = ["ID", "Name", "Email", "Department", "Courses", "Students", "Status", "Joined Date", "Last Login"];
+        const csvRows = [headers.join(",")];
+        filteredInstructors.forEach((i) => {
+          const row = [
+            i.idLabel, i.name, i.email, i.department || "—", i.courseCount, i.studentCount,
+            i.status === "active" ? "Active" : "Inactive", fmtDate(i.createdAt), fmtDateTime(i.lastLoginAt)
+          ].map((val) => `"${String(val).replace(/"/g, '""')}"`);
+          csvRows.push(row.join(","));
+        });
+        const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bhf-instructors-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      /* ---------- Export PDF (browser print → Save as PDF) ---------- */
+      document.getElementById("im-export-pdf").addEventListener("click", () => window.print());
+
+      /* =========================================================
+         Modals
+      ========================================================= */
+      const addModal = document.getElementById("im-add-modal");
+      const viewModal = document.getElementById("im-view-modal");
+      const editModal = document.getElementById("im-edit-modal");
+      const confirmModal = document.getElementById("im-confirm-modal");
+
+      const openModal = (modal) => modal.classList.remove("hidden");
+      const closeModal = (modal) => modal.classList.add("hidden");
+
+      document.querySelectorAll("[data-im-close]").forEach((btn) => {
+        btn.addEventListener("click", () => { closeModal(addModal); closeModal(viewModal); closeModal(editModal); });
+      });
+      [addModal, viewModal, editModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(modal); });
+      });
+
+      /* ---------- Toast (replaces native alert(), which some browsers
+         silently block after repeated dialogs on the same page) ---------- */
+      let toastTimer = null;
+      const showToast = (message, type = "success") => {
+        const toast = document.getElementById("im-toast");
+        toast.textContent = message;
+        toast.className = `im-toast is-${type}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
+      };
+
+      /* ---------- Custom confirm dialog (replaces native window.confirm(),
+         which some browsers silently block after repeated dialogs) ---------- */
+      const confirmDialog = (message) => new Promise((resolve) => {
+        document.getElementById("im-confirm-message").textContent = message;
+        openModal(confirmModal);
+        const okBtn = document.getElementById("im-confirm-ok");
+        const cancelBtn = document.getElementById("im-confirm-cancel");
+        const cancelX = document.getElementById("im-confirm-cancel-x");
+        const cleanup = (result) => {
+          closeModal(confirmModal);
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+          cancelX.removeEventListener("click", onCancel);
+          resolve(result);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        cancelX.addEventListener("click", onCancel);
+      });
+
+      /* ---------- Add New Instructor ---------- */
+      document.getElementById("im-add-btn").addEventListener("click", () => {
+        document.getElementById("im-add-form").reset();
+        document.getElementById("im-add-form-note").textContent = "";
+        openModal(addModal);
+      });
+
+      document.getElementById("im-add-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const note = document.getElementById("im-add-form-note");
+        const name = document.getElementById("im-add-name").value.trim();
+        const email = document.getElementById("im-add-email").value.trim().toLowerCase();
+        const password = document.getElementById("im-add-password").value;
+        const department = document.getElementById("im-add-department").value.trim();
+
+        if (!name || !email || !password) { note.textContent = "Name, email, and password are required."; return; }
+        if (instructors.some((i) => i.email.toLowerCase() === email)) {
+          note.textContent = "An instructor with this email already exists.";
+          return;
+        }
+        if (!window.createInstructorAccount) {
+          note.textContent = "Instructor creation isn't available right now. Please refresh and try again.";
+          return;
+        }
+
+        const submitBtn = document.getElementById("im-add-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving…";
+        try {
+          const uid = await window.createInstructorAccount({ name, email, password });
+          if (department) {
+            await setDoc(doc(db, "instructors", uid), { department }, { merge: true });
+          }
+          instructors.push({
+            uid, idLabel: `INS-${String(instructors.length + 1).padStart(4, "0")}`,
+            name, email, department, status: "active",
+            createdAt: new Date().toISOString(), lastLoginAt: null,
+            courseCount: 0, studentCount: 0
+          });
+          if (department && !departments.includes(department)) {
+            departments.push(department);
+            const dlOpt = document.createElement("option");
+            dlOpt.value = department;
+            departmentOptionsList.appendChild(dlOpt);
+          }
+          document.getElementById("im-stat-total").textContent = instructors.length.toLocaleString("en-US");
+          document.getElementById("im-stat-active").textContent = instructors.filter((i) => i.status === "active").length.toLocaleString("en-US");
+          closeModal(addModal);
+          applyFilters();
+        } catch (error) {
+          console.error("Failed to add instructor", error);
+          note.textContent = error?.message || "Something went wrong saving this instructor. Please try again.";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save Instructor";
+        }
+      });
+
+      /* ---------- View Instructor ---------- */
+      const openViewModal = (uid) => {
+        const i = findInstructor(uid);
+        if (!i) return;
+        document.getElementById("im-view-content").innerHTML = `
+          <div class="im-view-row"><span>ID</span><span>${escapeHtml(i.idLabel)}</span></div>
+          <div class="im-view-row"><span>Name</span><span>${escapeHtml(i.name)}</span></div>
+          <div class="im-view-row"><span>Email</span><span>${escapeHtml(i.email)}</span></div>
+          <div class="im-view-row"><span>Department</span><span>${escapeHtml(i.department || "—")}</span></div>
+          <div class="im-view-row"><span>Status</span><span>${i.status === "active" ? "Active" : "Inactive"}</span></div>
+          <div class="im-view-row"><span>Joined</span><span>${fmtDate(i.createdAt)}</span></div>
+          <div class="im-view-row"><span>Last Login</span><span>${fmtDateTime(i.lastLoginAt)}</span></div>
+          <div class="im-view-row"><span>Courses Taught</span><span>${i.courseCount}</span></div>
+          <div class="im-view-row"><span>Students Reached</span><span>${i.studentCount}</span></div>
+        `;
+        openModal(viewModal);
+      };
+
+      /* ---------- Edit Instructor ---------- */
+      const openEditModal = (uid) => {
+        const i = findInstructor(uid);
+        if (!i) return;
+        document.getElementById("im-edit-id").value = i.uid;
+        document.getElementById("im-edit-name").value = i.name;
+        document.getElementById("im-edit-email").value = i.email;
+        document.getElementById("im-edit-department").value = i.department || "";
+        document.getElementById("im-edit-status").value = i.status;
+        document.getElementById("im-edit-form-note").textContent = "";
+        openModal(editModal);
+      };
+
+      document.getElementById("im-edit-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const note = document.getElementById("im-edit-form-note");
+        const uid = document.getElementById("im-edit-id").value;
+        const name = document.getElementById("im-edit-name").value.trim();
+        const department = document.getElementById("im-edit-department").value.trim();
+        const status = document.getElementById("im-edit-status").value;
+        if (!name) { note.textContent = "Name is required."; return; }
+        const submitBtn = document.getElementById("im-edit-submit");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving…";
+        try {
+          await setDoc(doc(db, "instructors", uid), { name, department, active: status === "active" }, { merge: true });
+          const i = findInstructor(uid);
+          if (i) { i.name = name; i.department = department; i.status = status; }
+          if (department && !departments.includes(department)) {
+            departments.push(department);
+            const dlOpt = document.createElement("option");
+            dlOpt.value = department;
+            departmentOptionsList.appendChild(dlOpt);
+          }
+          document.getElementById("im-stat-active").textContent = instructors.filter((x) => x.status === "active").length.toLocaleString("en-US");
+          document.getElementById("im-stat-inactive").textContent = instructors.filter((x) => x.status === "inactive").length.toLocaleString("en-US");
+          closeModal(editModal);
+          renderTable();
+        } catch (error) {
+          console.error("Failed to save instructor changes", error);
+          note.textContent = "Something went wrong saving your changes. Please try again.";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save Changes";
+        }
+      });
+
+      /* ---------- Initial render ---------- */
+      renderTable();
+
+      } // end admin branch
+    </script>
+  </body>
+</html>
